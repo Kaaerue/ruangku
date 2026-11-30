@@ -1,0 +1,6 @@
+{
+  "appId": "com.kaaerue.ruangku",
+  "appName": "Ruangku",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
