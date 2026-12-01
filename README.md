@@ -1,6 +1,6 @@
 # Ruangku
 
-App pribadi: dashboard, catatan, money tracker (Rupiah), target tabungan, timer fokus, kebiasaan, dan to-do.
+App pribadi: dashboard, catatan, money tracker (Rupiah), transaksi berulang, laporan bulanan, target tabungan, timer fokus, kebiasaan, dan to-do. Semua data bisa diedit.
 Satu file `index.html`, tanpa server. Data tersimpan di perangkat (localStorage).
 
 ## Cara memakai
