@@ -13,7 +13,7 @@
   --line:#DCE4E0; --accent:#177A68; --accent-ink:#FFFFFF; --accent-soft:#D9EFE8;
   --warm:#D9573A; --warm-soft:#FBE4DB; --bar:#B7DDD3; --bar-hi:#177A68; --scrim:rgba(14,24,21,.42);
   --n1:#DDF1E8; --n2:#FBF0CC; --n3:#FBE0D6; --n4:#DCEAF8; --n5:#E9E1F6;
-  --c1:#177A68; --c2:#E27A5C; --c3:#D3A01F; --c4:#4A86C5; --c5:#8A6BC4; --c6:#8FA19B;
+  --c1:#177A68; --c2:#E27A5C; --c3:#D3A01F; --c4:#4A86C5; --c5:#8A6BC4; --c6:#8FA19B; --c7:#D86A9A; --c8:#6C8A2E;
   --f-display:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;
   --f-body:'DM Sans',ui-sans-serif,system-ui,sans-serif;
 }
@@ -23,7 +23,7 @@
     --line:#28352F; --accent:#4CC9AE; --accent-ink:#0B1A16; --accent-soft:#1B3A33;
     --warm:#F29478; --warm-soft:#3D2A23; --bar:#2B4A43; --bar-hi:#4CC9AE; --scrim:rgba(0,0,0,.6);
     --n1:#1E3A32; --n2:#3A3418; --n3:#40291F; --n4:#1E3248; --n5:#2F2743;
-    --c1:#4CC9AE; --c2:#F29478; --c3:#E8BE4A; --c4:#6FA8E3; --c5:#A98EE0; --c6:#7F918B;
+    --c1:#4CC9AE; --c2:#F29478; --c3:#E8BE4A; --c4:#6FA8E3; --c5:#A98EE0; --c6:#7F918B; --c7:#EE86B1; --c8:#A5C75B;
     color-scheme:dark;
   }
 }
@@ -32,7 +32,7 @@
   --line:#28352F; --accent:#4CC9AE; --accent-ink:#0B1A16; --accent-soft:#1B3A33;
   --warm:#F29478; --warm-soft:#3D2A23; --bar:#2B4A43; --bar-hi:#4CC9AE; --scrim:rgba(0,0,0,.6);
   --n1:#1E3A32; --n2:#3A3418; --n3:#40291F; --n4:#1E3248; --n5:#2F2743;
-  --c1:#4CC9AE; --c2:#F29478; --c3:#E8BE4A; --c4:#6FA8E3; --c5:#A98EE0; --c6:#7F918B;
+  --c1:#4CC9AE; --c2:#F29478; --c3:#E8BE4A; --c4:#6FA8E3; --c5:#A98EE0; --c6:#7F918B; --c7:#EE86B1; --c8:#A5C75B;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -255,6 +255,23 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .tbl td{padding:10px 0 10px 12px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
 .tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0;white-space:normal}
 .insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.banner.warn{background:var(--warm-soft)}
+.cat .meter.over i{background:var(--warm)}
+.swr{display:flex;gap:10px;flex-wrap:wrap}
+.swr label{display:block;position:relative}
+.swr input{position:absolute;opacity:0;pointer-events:none}
+.swr span{display:block;width:30px;height:30px;border-radius:50%;cursor:pointer}
+.swr input:checked+span{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.swr input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+.switch{position:relative;display:inline-block;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch span{position:absolute;inset:0;border-radius:99px;background:var(--line);pointer-events:none}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);transition:transform .2s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+.switch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.time-in{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);padding:0 8px;font-size:15px}
+.time-in:disabled{opacity:.5}
 .tabbar{display:none}
 @media (max-width:520px){
   .hero{grid-template-columns:minmax(0,1fr);padding:20px}
@@ -363,9 +380,12 @@ const ICONS = {
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
-const CAT_OUT = [['makan', 'Makan & minum'], ['transport', 'Transport'], ['kos', 'Kos & tagihan'], ['belanja', 'Belanja'], ['hiburan', 'Hiburan'], ['lain', 'Lainnya']];
-const CAT_IN = [['saku', 'Uang saku'], ['freelance', 'Freelance'], ['lain-in', 'Lainnya']];
-const catName = k => (CAT_OUT.concat(CAT_IN).find(c => c[0] === k) || [0, 'Lainnya'])[1];
+const defaultCats = () => [['makan', 'Makan & minum', 1, 'out'], ['transport', 'Transport', 2, 'out'], ['kos', 'Kos & tagihan', 3, 'out'], ['belanja', 'Belanja', 4, 'out'], ['hiburan', 'Hiburan', 5, 'out'], ['lain', 'Lainnya', 6, 'out'],
+  ['saku', 'Uang saku', 1, 'in'], ['freelance', 'Freelance', 4, 'in'], ['lain-in', 'Lainnya', 6, 'in']].map(([key, name, color, type]) => ({ key, name, color, type, budget: 0 }));
+const defaultRemind = () => ({ habit: { on: false, time: '20:00' }, todo: { on: false, time: '08:00' }, bill: { on: false, time: '09:00' } });
+const catsOf = t => state.cats.filter(c => c.type === t).map(c => [c.key, c.name]);
+const catName = k => (state.cats.find(c => c.key === k) || { name: 'Lainnya' }).name;
+const catColor = k => 'var(--c' + ((state.cats.find(c => c.key === k) || { color: 6 }).color) + ')';
 const PRIO = { tinggi: 0, sedang: 1, rendah: 2 };
 const NOTE_COLORS = [1, 2, 3, 4, 5];
 
@@ -390,6 +410,7 @@ function seed() {
     v: 1, updatedAt: 0, demo: true, budget: 2500000,
     goals: [{ id: uid(), name: 'Laptop baru', target: 8000000, saved: 3200000 }, { id: uid(), name: 'Dana darurat', target: 3000000, saved: 1100000 }],
     focus: { [addDays(t, -1)]: 3, [addDays(t, -2)]: 2, [t]: 1 },
+    cats: defaultCats().map(c => ({ ...c, budget: { makan: 800000, transport: 300000, hiburan: 200000 }[c.key] || 0 })), remind: defaultRemind(),
     recur: [{ id: uid(), type: 'out', amount: 650000, cat: 'kos', note: 'Bayar kos', day: 1, active: true, last: null, from: recurFrom(1) },
             { id: uid(), type: 'out', amount: 45000, cat: 'kos', note: 'Paket data', day: 10, active: true, last: null, from: recurFrom(10) },
             { id: uid(), type: 'in', amount: 2000000, cat: 'saku', note: 'Uang saku', day: 1, active: true, last: null, from: recurFrom(1) }],
@@ -417,7 +438,8 @@ function seed() {
 function normalize(s) {
   s = s && typeof s === 'object' ? s : {};
   return { v: 1, updatedAt: s.updatedAt || 0, demo: !!s.demo, budget: Number(s.budget) || 0,
-    goals: Array.isArray(s.goals) ? s.goals : [], recur: Array.isArray(s.recur) ? s.recur : [], focus: s.focus && typeof s.focus === 'object' ? s.focus : {},
+    goals: Array.isArray(s.goals) ? s.goals : [], recur: Array.isArray(s.recur) ? s.recur : [],
+    cats: Array.isArray(s.cats) && s.cats.length ? s.cats : defaultCats(), remind: Object.assign(defaultRemind(), s.remind || {}), focus: s.focus && typeof s.focus === 'object' ? s.focus : {},
     notes: Array.isArray(s.notes) ? s.notes : [], tx: Array.isArray(s.tx) ? s.tx : [],
     habits: Array.isArray(s.habits) ? s.habits.map(h => ({ ...h, log: h.log || {} })) : [], todos: Array.isArray(s.todos) ? s.todos : [] };
 }
@@ -428,13 +450,13 @@ const ui = { month: today().slice(0, 7), txFilter: 'semua', todoFilter: 'aktif',
   timer: { len: 1500, left: 1500, running: false, end: 0 } };
 
 /* ---------- persistence ---------- */
-let ref = null, dirty = false, writing = false, timer = 0, armT = 0;
+let ref = null, dirty = false, writing = false, timer = 0, armT = 0, remT = 0;
 const syncText = { ok: 'Tersimpan', saving: 'Menyimpan…', local: 'Tersimpan di perangkat ini', error: 'Gagal menyimpan, coba ubah lagi' };
 function setSync(s) { const el = $('#sync'); el.dataset.s = s; el.textContent = syncText[s]; }
 function persistLocal() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
 function commit() {
   state.updatedAt = Date.now(); persistLocal(); dirty = true; setSync(ref ? 'saving' : 'local');
-  clearTimeout(timer); timer = setTimeout(flush, 700);
+  clearTimeout(timer); timer = setTimeout(flush, 700); clearTimeout(remT); remT = setTimeout(() => scheduleReminders(false), 1500);
 }
 async function flush() {
   if (!ref) { dirty = false; return; }
@@ -511,8 +533,9 @@ function ringSvg(frac) {
 function catList(mk) {
   const b = breakdown(mk), total = b.reduce((a, x) => a + x.v, 0);
   if (!b.length) return `<div class="empty"><b>Belum ada pengeluaran</b>Catat pengeluaran pertamamu di menu Uang.</div>`;
-  return `<div class="cats">${b.map(x => `<div class="cat c-${x.k}"><span><i class="dot"></i>${esc(x.name)}</span><span class="num">${idr(x.v)}</span>
-    <div class="meter"><i style="width:${(x.v / total * 100).toFixed(1)}%"></i></div></div>`).join('')}</div>`;
+  return `<div class="cats">${b.map(x => { const c = state.cats.find(k => k.key === x.k), bud = c ? c.budget : 0, p = bud ? x.v / bud : x.v / total;
+    return `<div class="cat" style="--cc:${catColor(x.k)}"><span><i class="dot"></i>${esc(x.name)}</span><span class="num">${idr(x.v)}${bud ? ' / ' + idr(bud) : ''}</span>
+    <div class="meter${bud && p > 1 ? ' over' : ''}"><i style="width:${Math.min(100, p * 100).toFixed(1)}%"></i></div></div>`; }).join('')}</div>`;
 }
 function noteCard(n) {
   return `<button class="note nc-${n.color}" data-act="note-open" data-id="${n.id}">
@@ -568,6 +591,7 @@ function dashboard() {
   <section class="hero"><div><p class="eyebrow">${fmtLong.format(new Date())}</p><h1>${greeting()}</h1><p class="lede">${lede}</p>
     <div class="qa"><button class="btn primary" data-act="q-exp">${ic('plus')}Pengeluaran</button><button class="btn" data-act="q-todo">${ic('plus')}Tugas</button><button class="btn" data-act="note-new">${ic('plus')}Catatan</button></div></div>
     ${bigRing(dayFrac, { big: Math.round(dayFrac * 100) + '%', small: 'progres hari ini' }, 132)}</section>
+  ${budgetAlerts(mk)}
   <section class="tiles" aria-label="Ringkasan">
     <div class="card tile"><div class="trow"><span class="badge">${ic('wallet')}</span><span class="label">Saldo ${fmtMonth.format(parseD(mk + '-01')).split(' ')[0]}</span></div>
       <span class="value num ${bal < 0 ? 'neg' : ''}">${bal < 0 ? '−' : ''}${idr(bal)}</span>
@@ -679,7 +703,7 @@ function laporan() {
     <div class="legend"><span><i style="background:var(--accent)"></i>Masuk</span><span><i style="background:var(--warm)"></i>Keluar</span></div></div><div class="chart-wrap" id="rchart"></div></section>
   <section class="card" style="margin-bottom:16px"><div class="card-head"><h2>Kategori dibanding bulan lalu</h2></div>
     ${keys.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kategori</th><th>Bulan ini</th><th>Bulan lalu</th><th>Selisih</th></tr></thead><tbody>${keys.map(k => { const a = bc[k] || 0, b = bp[k] || 0, d = a - b;
-      return `<tr class="c-${k}"><td><i class="dot"></i>${esc(catName(k))}</td><td class="num">${idr(a)}</td><td class="num">${idr(b)}</td><td class="num ${d > 0 ? 'neg' : d < 0 ? 'pos' : ''}">${d === 0 ? '–' : (d > 0 ? '+' : '−') + idr(d)}</td></tr>`; }).join('')}</tbody></table></div>`
+      return `<tr style="--cc:${catColor(k)}"><td><i class="dot"></i>${esc(catName(k))}</td><td class="num">${idr(a)}</td><td class="num">${idr(b)}</td><td class="num ${d > 0 ? 'neg' : d < 0 ? 'pos' : ''}">${d === 0 ? '–' : (d > 0 ? '+' : '−') + idr(d)}</td></tr>`; }).join('')}</tbody></table></div>`
       : `<div class="empty"><b>Belum ada pengeluaran</b>Catat transaksi di menu Uang.</div>`}</section>
   <section class="card"><div class="card-head"><div><h2>Kebiasaan bulan ini</h2><p class="sub">${sessions} sesi fokus tercatat</p></div></div>
     ${rates.length ? `<div class="cats">${rates.map(r => `<div class="cat"><span>${esc(r.name)}</span><span class="num">${r.n}/${elapsed} hari · ${Math.round(r.p * 100)}%</span><div class="meter"><i style="width:${(r.p * 100).toFixed(1)}%;background:var(--accent)"></i></div></div>`).join('')}</div>`
@@ -701,6 +725,49 @@ function drawReport() {
     s += `<text class="${i === 5 ? 'xl-hi' : ''}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${fmtMon.format(parseD(mk + '-01'))}</text>`;
   });
   el.innerHTML = s + '</svg>';
+}
+
+const LN = () => { const C = window.Capacitor; return (C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.LocalNotifications) || null; };
+async function scheduleReminders(askPerm) {
+  const ln = LN(); if (!ln) return;
+  try {
+    if (askPerm) { const r = await ln.requestPermissions(); if (r.display !== 'granted') { toast('Izin notifikasi ditolak. Aktifkan lewat pengaturan HP.'); return; } }
+    const pend = await ln.getPending(); if (pend.notifications.length) await ln.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+    const R = state.remind, hm = t => { const [hour, minute] = t.split(':').map(Number); return { hour, minute }; }, list = [];
+    if (R.habit.on) list.push({ id: 1, title: 'Kebiasaan hari ini', body: 'Sudah centang kebiasaanmu hari ini?', schedule: { on: hm(R.habit.time), allowWhileIdle: true } });
+    if (R.todo.on) list.push({ id: 2, title: 'Tugas hari ini', body: 'Cek tugas yang jatuh tempo hari ini.', schedule: { on: hm(R.todo.time), allowWhileIdle: true } });
+    if (R.bill.on) {
+      let i = 0; const [h, m] = R.bill.time.split(':').map(Number);
+      state.recur.filter(r => r.active && r.type === 'out').forEach(r => {
+        const at = parseD(addDays(nextDate(r), -1)); at.setHours(h, m, 0, 0);
+        if (at > new Date() && i < 40) list.push({ id: 100 + i++, title: 'Tagihan besok', body: `${r.note || catName(r.cat)}: ${idr(r.amount)}`, schedule: { at, allowWhileIdle: true } });
+      });
+    }
+    if (list.length) await ln.schedule({ notifications: list });
+  } catch (e) {}
+}
+function remindCard() {
+  const native = !!LN(), R = state.remind;
+  const row = (k, title, hint) => `<div class="item"><div class="grow"><div class="t">${title}</div><div class="sub">${hint}</div></div>
+    <input type="time" class="time-in" value="${R[k].time}" data-rem="${k}" data-k="time" aria-label="Jam ${title}"${R[k].on ? '' : ' disabled'}>
+    <label class="switch"><input type="checkbox" data-rem="${k}" data-k="on"${R[k].on ? ' checked' : ''} aria-label="Aktifkan pengingat ${title}"><span></span></label></div>`;
+  return `<section class="card" style="margin-top:16px"><div class="card-head"><div><h2>Pengingat</h2><p class="sub">${native ? 'Notifikasi aktif di app ini.' : 'Notifikasi hanya berjalan di app Android (APK). Pengaturan di sini tetap tersimpan.'}</p></div></div>
+    <div class="list">${row('habit', 'Kebiasaan harian', 'Tiap hari, untuk mencentang kebiasaan')}${row('todo', 'Tugas hari ini', 'Tiap hari, untuk mengecek tugas')}${row('bill', 'Tagihan berulang', 'Sehari sebelum jatuh tempo (daftar di menu Uang)')}</div></section>`;
+}
+function budgetAlerts(mk) {
+  const spent = Object.fromEntries(breakdown(mk).map(x => [x.k, x.v]));
+  const hot = state.cats.filter(c => c.type === 'out' && c.budget > 0 && (spent[c.key] || 0) / c.budget >= 0.8).map(c => ({ c, p: (spent[c.key] || 0) / c.budget }));
+  if (!hot.length) return '';
+  return `<div class="banner warn">${ic('spark')}<p>${hot.map(x => `<b>${esc(x.c.name)}</b> ${x.p >= 1 ? 'melewati anggaran (' + Math.round(x.p * 100) + '%)' : 'sudah ' + Math.round(x.p * 100) + '% dari anggaran'}`).join(' · ')}</p><a class="link" href="#uang">Lihat</a></div>`;
+}
+function catsCard() {
+  const spent = Object.fromEntries(breakdown(ui.month).map(x => [x.k, x.v]));
+  const row = c => { const v = spent[c.key] || 0, p = c.budget ? v / c.budget : 0;
+    return `<div class="item" style="--cc:${catColor(c.key)}"><i class="dot" style="margin:0"></i><div class="grow"><div class="t">${esc(c.name)}</div>
+    ${c.type === 'out' ? `<div class="sub num">${c.budget ? idr(v) + ' dari ' + idr(c.budget) : 'Tanpa anggaran'}</div>${c.budget ? `<div class="meter" style="height:6px;margin-top:6px"><i style="width:${Math.min(100, p * 100).toFixed(1)}%;background:${p > 1 ? 'var(--warm)' : 'var(--cc)'}"></i></div>` : ''}` : ''}</div>${editBtn('cat-edit', c.key)}${delBtn('cat:' + c.key, 'cat-del', c.key)}</div>`; };
+  return `<section class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Kategori dan anggaran</h2><p class="sub">Batas pengeluaran per kategori, dihitung untuk bulan yang dipilih. Dashboard memberi peringatan di 80%.</p></div><button class="btn sm" data-act="cat-new">${ic('plus')}Kategori</button></div>
+    <div class="list">${state.cats.filter(c => c.type === 'out').map(row).join('')}</div>
+    <h2 style="font-size:15px;margin:18px 0 4px">Pemasukan</h2><div class="list">${state.cats.filter(c => c.type === 'in').map(row).join('')}</div></section>`;
 }
 
 function notesGrid() {
@@ -734,12 +801,13 @@ function uang() {
     <p class="sub num" style="margin-top:8px">${idr(out)} dari ${idr(state.budget)} · ${frac > 1 ? 'lewat ' + idr(out - state.budget) : 'sisa ' + idr(state.budget - out)}</p>` : `<p class="sub">Tentukan batas pengeluaran per bulan, lalu pantau sisanya di sini dan di dashboard.</p>`}</section>
   ${goalsCard(true)}
   ${recurCard()}
+  ${catsCard()}
   <section class="card" style="margin-bottom:16px"><h2 style="margin-bottom:14px">Catat transaksi</h2>
     <form data-form="tx" autocomplete="off"><div class="stack" style="gap:12px">
       <div class="seg" role="radiogroup" aria-label="Jenis transaksi" style="width:max-content;position:relative"><label><input type="radio" name="type" value="out" checked><span>Keluar</span></label><label><input type="radio" name="type" value="in"><span>Masuk</span></label></div>
       <div class="form-grid">
         <div class="field"><label for="tx-amount">Jumlah (Rp)</label><input type="text" id="tx-amount" name="amount" inputmode="numeric" placeholder="25.000" data-money></div>
-        <div class="field"><label for="tx-cat">Kategori</label><select id="tx-cat" name="cat">${CAT_OUT.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select></div>
+        <div class="field"><label for="tx-cat">Kategori</label><select id="tx-cat" name="cat">${catsOf('out').map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select></div>
         <div class="field"><label for="tx-note">Catatan</label><input type="text" id="tx-note" name="note" placeholder="Makan siang" maxlength="80"></div>
         <div class="field"><label for="tx-date">Tanggal</label><input type="date" id="tx-date" name="date" value="${today()}"></div>
       </div>
@@ -749,7 +817,7 @@ function uang() {
     <div class="chips" style="margin-bottom:4px">${f('semua', 'Semua')}${f('keluar', 'Keluar')}${f('masuk', 'Masuk')}</div>
     ${groups.length ? groups.map(g => { const dayOut = g.items.filter(t => t.type === 'out').reduce((a, t) => a + t.amount, 0);
       return `<div class="day-head"><span>${fmtDay.format(parseD(g.date))}</span><span class="num">${dayOut ? 'Keluar ' + idr(dayOut) : ''}</span></div>` +
-        g.items.map(t => `<div class="tx c-${t.cat}"><i class="dot" style="margin:0"></i><div class="grow"><div class="t">${esc(t.note || catName(t.cat))}</div><div class="sub">${esc(catName(t.cat))}${t.recur ? ' · berulang' : ''}</div></div>
+        g.items.map(t => `<div class="tx" style="--cc:${catColor(t.cat)}"><i class="dot" style="margin:0"></i><div class="grow"><div class="t">${esc(t.note || catName(t.cat))}</div><div class="sub">${esc(catName(t.cat))}${t.recur ? ' · berulang' : ''}</div></div>
           <span class="amt num ${t.type === 'in' ? 'pos' : ''}">${t.type === 'in' ? '+' : '−'}${idr(t.amount)}</span>${editBtn('tx-edit', t.id)}${delBtn('tx:' + t.id, 'tx-del', t.id)}</div>`).join('');
     }).join('') : `<div class="empty"><b>Belum ada transaksi di bulan ini</b>Isi formulir di atas untuk mencatat yang pertama.</div>`}</section>`;
 }
@@ -775,7 +843,8 @@ function harian() {
     ${todos.length ? `<div class="list">${todos.map(t => `<div class="item${t.done ? ' done' : ''}">${checkBtn('todo-toggle', t.id, t.done, (t.done ? 'Batalkan selesai ' : 'Selesaikan ') + t.text)}
       <div class="grow"><div class="t">${esc(t.text)}</div></div>${dueChip(t)}<span class="pill p-${t.prio}">${t.prio[0].toUpperCase() + t.prio.slice(1)}</span>${editBtn('todo-edit', t.id)}${delBtn('todo:' + t.id, 'todo-del', t.id)}</div>`).join('')}</div>`
       : `<div class="empty"><b>${ui.todoFilter === 'selesai' ? 'Belum ada tugas selesai' : 'Tidak ada tugas aktif'}</b>Tambahkan tugas lewat formulir di atas.</div>`}</section>
-  </div>`;
+  </div>
+  ${remindCard()}`;
 }
 
 /* ---------- routing & render ---------- */
@@ -844,7 +913,7 @@ function sheetFor(kind, id) {
     fld('t-amt', 'Jumlah (Rp)', '<input type="text" id="t-amt" name="amount" inputmode="numeric" data-money placeholder="100.000">'), 'Tabung'); }
   if (kind === 'qexp') return sheetForm('Catat pengeluaran', 'qexp',
     fld('q-amt', 'Jumlah (Rp)', '<input type="text" id="q-amt" name="amount" inputmode="numeric" data-money placeholder="25.000">') +
-    fld('q-cat', 'Kategori', `<select id="q-cat" name="cat">${CAT_OUT.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select>`) +
+    fld('q-cat', 'Kategori', `<select id="q-cat" name="cat">${catsOf('out').map(c => `<option value="${c[0]}">${c[1]}</option>`).join('')}</select>`) +
     fld('q-note', 'Catatan', '<input type="text" id="q-note" name="note" placeholder="Makan siang" maxlength="80">'), 'Simpan');
   if (kind === 'qtodo') return sheetForm('Tugas baru', 'qtodo',
     fld('qt-text', 'Tugas', '<input type="text" id="qt-text" name="text" placeholder="Apa yang perlu dikerjakan?" maxlength="140">') +
@@ -852,7 +921,7 @@ function sheetFor(kind, id) {
   if (kind === 'txedit') { const t = state.tx.find(x => x.id === id); if (!t) return '';
     return sheetForm('Ubah transaksi', 'txedit', segHtml(t.type) +
       fld('e-amt', 'Jumlah (Rp)', `<input type="text" id="e-amt" name="amount" inputmode="numeric" data-money value="${t.amount.toLocaleString('id-ID')}">`) +
-      fld('e-cat', 'Kategori', `<select id="e-cat" name="cat">${catOpts(t.type === 'in' ? CAT_IN : CAT_OUT, t.cat)}</select>`) +
+      fld('e-cat', 'Kategori', `<select id="e-cat" name="cat">${catOpts(t.type === 'in' ? catsOf('in') : catsOf('out'), t.cat)}</select>`) +
       fld('e-note', 'Catatan', `<input type="text" id="e-note" name="note" value="${esc(t.note)}" maxlength="80">`) +
       fld('e-date', 'Tanggal', `<input type="date" id="e-date" name="date" value="${t.date}">`), 'Simpan'); }
   if (kind === 'todoedit') { const t = state.todos.find(x => x.id === id); if (!t) return '';
@@ -867,9 +936,14 @@ function sheetFor(kind, id) {
   if (kind === 'recur') { const r = id ? state.recur.find(x => x.id === id) : null, type = r ? r.type : 'out';
     return sheetForm(r ? 'Ubah transaksi berulang' : 'Transaksi berulang baru', 'recur', segHtml(type) +
       fld('r-amt', 'Jumlah (Rp)', `<input type="text" id="r-amt" name="amount" inputmode="numeric" data-money value="${r ? r.amount.toLocaleString('id-ID') : ''}" placeholder="650.000">`) +
-      fld('r-cat', 'Kategori', `<select id="r-cat" name="cat">${catOpts(type === 'in' ? CAT_IN : CAT_OUT, r ? r.cat : 'kos')}</select>`) +
+      fld('r-cat', 'Kategori', `<select id="r-cat" name="cat">${catOpts(type === 'in' ? catsOf('in') : catsOf('out'), r ? r.cat : 'kos')}</select>`) +
       fld('r-note', 'Nama', `<input type="text" id="r-note" name="note" value="${r ? esc(r.note) : ''}" placeholder="Bayar kos" maxlength="80">`) +
       fld('r-day', 'Setiap tanggal (1 sampai 31)', `<input type="text" id="r-day" name="day" inputmode="numeric" maxlength="2" value="${r ? r.day : ''}" placeholder="1">`), r ? 'Simpan' : 'Tambah'); }
+  if (kind === 'cat') { const c = id ? state.cats.find(x => x.key === id) : null, type = c ? c.type : 'out';
+    return sheetForm(c ? 'Ubah kategori' : 'Kategori baru', 'cat', (c ? '' : segHtml(type)) +
+      fld('c-name', 'Nama', `<input type="text" id="c-name" name="name" value="${c ? esc(c.name) : ''}" maxlength="30" placeholder="Contoh: Langganan">`) +
+      `<div class="field"><span class="lbl">Warna</span><div class="swr" role="radiogroup" aria-label="Warna kategori">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<label><input type="radio" name="color" value="${n}"${(c ? c.color : 1) === n ? ' checked' : ''} aria-label="Warna ${n}"><span style="background:var(--c${n})"></span></label>`).join('')}</div></div>` +
+      (!c || type === 'out' ? fld('c-budget', 'Anggaran bulanan (Rp, hanya pengeluaran, boleh kosong)', `<input type="text" id="c-budget" name="budget" inputmode="numeric" data-money value="${c && c.budget ? c.budget.toLocaleString('id-ID') : ''}" placeholder="800.000">`) : ''), c ? 'Simpan' : 'Tambah'); }
   return '';
 }
 let toastT = 0;
@@ -956,6 +1030,13 @@ document.addEventListener('click', e => {
     case 'recur-edit': openSheet('recur', id); break;
     case 'recur-del': delOnce('recur:' + id, () => { state.recur = state.recur.filter(x => x.id !== id); }); break;
     case 'recur-toggle': { const r = state.recur.find(x => x.id === id); r.active = !r.active; if (r.active) { r.last = null; r.from = recurFrom(r.day); } commit(); render(); break; }
+    case 'cat-new': openSheet('cat'); break;
+    case 'cat-edit': openSheet('cat', id); break;
+    case 'cat-del': {
+      const cat = state.cats.find(c => c.key === id), n = state.tx.filter(t => t.cat === id).length + state.recur.filter(r => r.cat === id).length;
+      if (n) { toast('Kategori ini dipakai ' + n + ' transaksi. Ubah kategori transaksinya dulu.'); break; }
+      if (cat && state.cats.filter(c => c.type === cat.type).length <= 1) { toast('Sisakan minimal satu kategori.'); break; }
+      delOnce('cat:' + id, () => { state.cats = state.cats.filter(x => x.key !== id); }); break; }
     case 'q-exp': openSheet('qexp'); break;
     case 'q-todo': openSheet('qtodo'); break;
     case 'goal-new': openSheet('goal'); break;
@@ -968,7 +1049,7 @@ document.addEventListener('click', e => {
     case 'export-json': saveFile('ruangku-data.json', JSON.stringify(state, null, 2)); break;
     case 'export-csv': saveFile('ruangku-transaksi.csv', exportCsv()); break;
     case 'demo-keep': state.demo = false; commit(); render(); break;
-    case 'demo-clear': delOnce('demo', () => { const b = state.budget; state = normalize({ budget: b, demo: false }); }); break;
+    case 'demo-clear': delOnce('demo', () => { const b = state.budget; state = normalize({ budget: b, demo: false, cats: state.cats.map(c => ({ ...c })), remind: state.remind }); }); break;
   }
 });
 document.addEventListener('input', e => {
@@ -990,9 +1071,14 @@ document.addEventListener('change', e => {
     }).catch(() => toast('File tidak valid. Pakai file hasil ekspor Ruangku.'));
     return;
   }
+  const rem = e.target.dataset && e.target.dataset.rem;
+  if (rem) {
+    const k = e.target.dataset.k; state.remind[rem][k] = k === 'on' ? e.target.checked : (e.target.value || state.remind[rem][k]);
+    commit(); render(); if (k === 'on' && e.target.checked) scheduleReminders(true); return;
+  }
   if (e.target.name === 'type' && e.target.closest('form[data-form]')) {
     const sel = e.target.closest('form').querySelector('select[name=cat]');
-    if (sel) sel.innerHTML = catOpts(e.target.value === 'in' ? CAT_IN : CAT_OUT, '');
+    if (sel) sel.innerHTML = catOpts(e.target.value === 'in' ? catsOf('in') : catsOf('out'), '');
   }
 });
 document.addEventListener('submit', e => {
@@ -1048,6 +1134,12 @@ document.addEventListener('submit', e => {
     const f = { type: fd.get('type'), amount: a, cat: fd.get('cat'), note: String(fd.get('note')).trim(), day }, r = ui.sheet.id ? state.recur.find(x => x.id === ui.sheet.id) : null;
     if (r) Object.assign(r, f); else state.recur.push({ id: uid(), ...f, active: true, last: null, from: recurFrom(day) });
     commit(); applyRecurring(); closeSheet(); toast(r ? 'Transaksi berulang diubah.' : 'Transaksi berulang dibuat.');
+  } else if (kind === 'cat') {
+    const name = String(fd.get('name')).trim(); if (!name) { $('#c-name').focus(); return; }
+    const color = Number(fd.get('color')) || 1, c = ui.sheet.id ? state.cats.find(x => x.key === ui.sheet.id) : null;
+    if (c) { c.name = name; c.color = color; if (c.type === 'out') c.budget = num(fd.get('budget')); }
+    else { const type = fd.get('type') === 'in' ? 'in' : 'out'; state.cats.push({ key: 'k' + uid(), name, type, color, budget: type === 'out' ? num(fd.get('budget')) : 0 }); }
+    commit(); closeSheet(); toast(c ? 'Kategori diubah.' : 'Kategori dibuat.');
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sheet) closeSheet(); });
@@ -1071,6 +1163,7 @@ setSync('local');
 applyRecurring();
 render();
 connect();
+scheduleReminders(false);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !ui.sheet) { applyRecurring(); render(); } });
 })();

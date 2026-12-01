@@ -19,3 +19,7 @@ Data sebelum impor disalin ke cadangan lokal (`ruangku:v1:backup`).
 ## Mengubah
 
 Semua logika dan tampilan ada di `index.html`. Ubah, commit, dan workflow akan membangun ulang web dan APK.
+
+## Pengingat
+
+Pengingat kebiasaan, tugas, dan tagihan memakai notifikasi lokal Android, jadi hanya aktif di APK. Saat pertama kali menyalakan, Android akan meminta izin notifikasi.

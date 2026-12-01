@@ -34,6 +34,11 @@ jobs:
       - name: Buat proyek Android
         run: npx cap add android
 
+      - name: Izin notifikasi
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          grep -q POST_NOTIFICATIONS "$MANIFEST" || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>#' "$MANIFEST"
+
       - name: Buat ikon app
         run: npx capacitor-assets generate --android --assetPath assets
         continue-on-error: true
