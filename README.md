@@ -23,3 +23,7 @@ Semua logika dan tampilan ada di `index.html`. Ubah, commit, dan workflow akan m
 ## Pengingat
 
 Pengingat kebiasaan, tugas, dan tagihan memakai notifikasi lokal Android, jadi hanya aktif di APK. Saat pertama kali menyalakan, Android akan meminta izin notifikasi.
+
+## Kunci PIN
+
+Ikon gembok di pojok atas membuka pengaturan PIN (4 sampai 6 angka). PIN hanya mengunci tampilan di perangkat itu dan tidak mengenkripsi data. Setelah 5 kali salah, kunci menunggu 30 detik.

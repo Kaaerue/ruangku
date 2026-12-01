@@ -272,6 +272,24 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .switch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .time-in{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);padding:0 8px;font-size:15px}
 .time-in:disabled{opacity:.5}
+.locked .app,.locked .tabbar{visibility:hidden}
+.lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.lock-in{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(320px,100%);text-align:center}
+.lock-in .mark{width:48px;height:48px;border-radius:15px}
+.lock-in .mark svg{width:26px;height:26px}
+#lock-msg{min-height:1.5em}
+#lock-msg.bad{color:var(--warm)}
+.pin-dots{display:flex;gap:14px;height:16px;margin:6px 0 10px}
+.pin-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink-3)}
+.pin-dots i.on{background:var(--accent);border-color:var(--accent)}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center}
+.key{width:72px;height:72px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font:500 26px var(--f-display);display:grid;place-items:center;padding:0}
+.key:active{background:var(--accent-soft)}
+.key .ic{width:24px;height:24px}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:no-preference){.pin-dots.shake{animation:shake .35s}}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2);white-space:nowrap}
 .tabbar{display:none}
 @media (max-width:520px){
   .hero{grid-template-columns:minmax(0,1fr);padding:20px}
@@ -315,6 +333,7 @@ body{margin:0}
       <div class="brand brand-m"><span class="mark" id="mark-m"></span>Ruangku</div>
       <div class="right">
         <span class="sync" id="sync" data-s="local" role="status">Memuat…</span>
+        <button class="icon-btn" data-act="security" aria-label="Keamanan dan PIN" title="Keamanan dan PIN" id="sec-btn"></button>
         <button class="icon-btn" data-act="import" aria-label="Impor data dari file JSON" title="Impor data" id="imp-btn"></button>
         <input type="file" id="imp-file" accept="application/json,.json" hidden>
         <button class="icon-btn" data-act="export-json" aria-label="Ekspor semua data" title="Ekspor semua data" id="exp-btn"></button>
@@ -325,6 +344,7 @@ body{margin:0}
   </main>
 </div>
 <nav class="tabbar" id="nav-m" aria-label="Menu utama"></nav>
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="Ruangku terkunci"><div class="lock-in"><span class="mark" id="mark-l"></span><h2>Ruangku terkunci</h2><p class="sub" id="lock-msg" role="status">Masukkan PIN</p><div class="pin-dots" id="pin-dots" aria-hidden="true"></div><div class="keypad" id="keypad"></div></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="overlay" id="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
@@ -376,7 +396,9 @@ const ICONS = {
   repeat: '<path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/>',
   chart: '<path d="M4 20V11M10 20V5M16 20v-8M21 20H3"/>',
   pause: '<path d="M9 5v14M15 5v14"/>',
-  play: '<path d="M8 5l11 7-11 7z"/>'
+  play: '<path d="M8 5l11 7-11 7z"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  back: '<path d="M9 5h11v14H9l-5-7z"/><path d="M13 9l4 6M17 9l-4 6"/>'
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -446,7 +468,7 @@ function normalize(s) {
 let state;
 try { const raw = localStorage.getItem(LS); state = raw ? normalize(JSON.parse(raw)) : seed(); } catch (e) { state = seed(); }
 
-const ui = { month: today().slice(0, 7), txFilter: 'semua', todoFilter: 'aktif', q: '', sheet: null, armed: null,
+const ui = { month: today().slice(0, 7), txq: '', txCat: '', txAll: false, txFilter: 'semua', todoFilter: 'aktif', q: '', sheet: null, armed: null,
   timer: { len: 1500, left: 1500, running: false, end: 0 } };
 
 /* ---------- persistence ---------- */
@@ -770,6 +792,91 @@ function catsCard() {
     <h2 style="font-size:15px;margin:18px 0 4px">Pemasukan</h2><div class="list">${state.cats.filter(c => c.type === 'in').map(row).join('')}</div></section>`;
 }
 
+function txFiltered() {
+  const q = ui.txq.trim().toLowerCase();
+  const list = (ui.txAll ? state.tx : monthTx(ui.month)).filter(t => (ui.txFilter === 'semua' || (ui.txFilter === 'keluar' ? t.type === 'out' : t.type === 'in')) && (!ui.txCat || t.cat === ui.txCat) &&
+    (!q || (t.note + ' ' + catName(t.cat) + ' ' + t.amount + ' ' + idr(t.amount)).toLowerCase().includes(q)));
+  return list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0)));
+}
+function txHistory() {
+  const all = txFiltered(), list = all.slice(0, 200), groups = [], filtering = !!(ui.txq.trim() || ui.txCat || ui.txAll);
+  list.forEach(t => { const g = groups[groups.length - 1]; if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] }); });
+  const inn = all.filter(t => t.type === 'in').reduce((a, t) => a + t.amount, 0), out = all.filter(t => t.type === 'out').reduce((a, t) => a + t.amount, 0);
+  const dfmt = ui.txAll ? fmtLong : fmtDay;
+  return (filtering ? `<p class="sub num" style="margin:8px 0 0">${all.length} transaksi · Masuk ${idr(inn)} · Keluar ${idr(out)}${ui.txAll ? ' · semua bulan' : ''}</p>` : '') +
+    (groups.length ? groups.map(g => { const dayOut = g.items.filter(t => t.type === 'out').reduce((a, t) => a + t.amount, 0);
+      return `<div class="day-head"><span>${dfmt.format(parseD(g.date))}</span><span class="num">${dayOut ? 'Keluar ' + idr(dayOut) : ''}</span></div>` +
+        g.items.map(t => `<div class="tx" style="--cc:${catColor(t.cat)}"><i class="dot" style="margin:0"></i><div class="grow"><div class="t">${esc(t.note || catName(t.cat))}</div><div class="sub">${esc(catName(t.cat))}${t.recur ? ' · berulang' : ''}</div></div>
+          <span class="amt num ${t.type === 'in' ? 'pos' : ''}">${t.type === 'in' ? '+' : '−'}${idr(t.amount)}</span>${editBtn('tx-edit', t.id)}${delBtn('tx:' + t.id, 'tx-del', t.id)}</div>`).join('');
+    }).join('') + (all.length > 200 ? `<p class="sub" style="margin-top:10px">Menampilkan 200 transaksi terbaru dari ${all.length}. Persempit pencarian untuk melihat yang lain.</p>` : '')
+      : `<div class="empty"><b>${filtering ? 'Tidak ada transaksi yang cocok' : 'Belum ada transaksi di bulan ini'}</b>${filtering ? 'Coba kata kunci atau filter lain.' : 'Isi formulir di atas untuk mencatat yang pertama.'}</div>`);
+}
+
+const PIN_KEY = 'ruangku:pin', DELAY_KEY = 'ruangku:lockdelay', FAIL_KEY = 'ruangku:lockfail';
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); return localStorage.getItem(k) === v; } catch (e) { return false; } };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+const pinCfg = () => { try { return JSON.parse(lsGet(PIN_KEY) || 'null'); } catch (e) { return null; } };
+const lockDelay = () => { const r = lsGet(DELAY_KEY); return r === null ? 60 : Number(r) || 0; };
+async function sha(pin, salt) {
+  const str = salt + ':' + pin;
+  if (window.crypto && crypto.subtle) { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+  let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 'x' + h;
+}
+async function savePin(pin) {
+  const salt = uid() + uid(), cfg = { salt, len: pin.length, hash: await sha(pin, salt) };
+  if (!lsSet(PIN_KEY, JSON.stringify(cfg))) throw new Error('storage'); lsDel(FAIL_KEY);
+}
+async function verifyPin(pin) { const c = pinCfg(); return !!c && (await sha(pin, c.salt)) === c.hash; }
+let locked = false, entry = '', hiddenAt = 0, lockTimer = 0;
+const failState = () => { try { return JSON.parse(lsGet(FAIL_KEY) || '{}') || {}; } catch (e) { return {}; } };
+function paintDots() { const c = pinCfg(), n = c ? c.len : 4; $('#pin-dots').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < entry.length ? 'on' : ''}"></i>`).join(''); }
+function lockMsg(t, bad) { const m = $('#lock-msg'); m.textContent = t; m.classList.toggle('bad', !!bad); }
+function lockWait() {
+  const f = failState(), left = Math.ceil(((f.until || 0) - Date.now()) / 1000);
+  if (left > 0) { lockMsg('Terlalu banyak percobaan. Coba lagi dalam ' + left + ' detik.', true); clearTimeout(lockTimer); lockTimer = setTimeout(lockWait, 1000); return true; }
+  if (f.until) { lsSet(FAIL_KEY, JSON.stringify({ n: 0 })); lockMsg('Masukkan PIN'); }
+  return false;
+}
+function lockNow() {
+  if (!pinCfg()) return;
+  locked = true; entry = ''; closeSheet(true); document.body.classList.add('locked'); document.body.style.overflow = 'hidden';
+  $('#lock').hidden = false; paintDots(); lockMsg('Masukkan PIN'); lockWait();
+}
+function unlock() { locked = false; entry = ''; document.body.classList.remove('locked'); document.body.style.overflow = ''; $('#lock').hidden = true; clearTimeout(lockTimer); }
+async function pressDigit(d) {
+  if (!locked || lockWait()) return;
+  const c = pinCfg(); if (!c || entry.length >= c.len) return;
+  entry += d; paintDots(); if (entry.length < c.len) return;
+  if (await verifyPin(entry)) { lsSet(FAIL_KEY, JSON.stringify({ n: 0 })); unlock(); return; }
+  const n = (failState().n || 0) + 1; lsSet(FAIL_KEY, JSON.stringify(n >= 5 ? { n: 0, until: Date.now() + 30000 } : { n }));
+  entry = ''; paintDots(); const dots = $('#pin-dots'); dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
+  if (n >= 5) lockWait(); else lockMsg('PIN salah. Sisa percobaan: ' + (5 - n), true);
+}
+function backspace() { if (!locked) return; entry = entry.slice(0, -1); paintDots(); }
+function initLock() {
+  $('#keypad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="key" data-key="${n}">${n}</button>`).join('') + `<span></span><button class="key" data-key="0">0</button><button class="key" data-key="back" aria-label="Hapus angka">${ic('back')}</button>`;
+  if (pinCfg()) lockNow();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (pinCfg() && !locked && hiddenAt && Date.now() - hiddenAt >= lockDelay() * 1000) lockNow();
+});
+async function securitySubmit(kind, fd) {
+  const valid = v => /^\d{4,6}$/.test(v), pin = String(fd.get('pin') || ''), pin2 = String(fd.get('pin2') || '');
+  try {
+    if (kind === 'pinset' || kind === 'pinchange') {
+      if (kind === 'pinchange' && !(await verifyPin(String(fd.get('old') || '')))) return toast('PIN lama salah.');
+      if (!valid(pin)) return toast('PIN harus 4 sampai 6 angka.');
+      if (pin !== pin2) return toast('Kedua PIN tidak sama.');
+      await savePin(pin); closeSheet(); toast(kind === 'pinset' ? 'PIN aktif. Ruangku terkunci saat ditinggal.' : 'PIN diubah.');
+    } else if (kind === 'pinremove') {
+      if (!(await verifyPin(String(fd.get('old') || '')))) return toast('PIN salah.');
+      lsDel(PIN_KEY); lsDel(FAIL_KEY); closeSheet(); toast('PIN dihapus.');
+    }
+  } catch (e) { toast('PIN tidak bisa disimpan di perangkat ini.'); }
+}
+
 function notesGrid() {
   const q = ui.q.trim().toLowerCase();
   const list = sortNotes(state.notes).filter(n => !q || (n.title + ' ' + n.body).toLowerCase().includes(q));
@@ -784,9 +891,6 @@ function catatan() {
 
 function uang() {
   const mk = ui.month, { inc, out } = sums(mk), bal = inc - out, frac = state.budget > 0 ? out / state.budget : 0;
-  let list = monthTx(mk).filter(t => ui.txFilter === 'semua' || (ui.txFilter === 'keluar' ? t.type === 'out' : t.type === 'in'));
-  list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0)));
-  const groups = []; list.forEach(t => { const g = groups[groups.length - 1]; if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] }); });
   const f = (k, l) => `<button class="chip-btn" data-act="tx-filter" data-f="${k}" aria-pressed="${ui.txFilter === k}">${l}</button>`;
   return `<header class="page-head"><div><p class="eyebrow">Money tracker</p><h1>Uang</h1></div>
     <div class="month-nav"><button class="icon-btn" data-act="month" data-n="-1" aria-label="Bulan sebelumnya">${ic('left')}</button><b>${fmtMonth.format(parseD(mk + '-01'))}</b>
@@ -815,11 +919,10 @@ function uang() {
     </div></form></section>
   <section class="card"><div class="card-head"><h2>Riwayat</h2><button class="btn sm" data-act="export-csv">${ic('download')}Ekspor CSV</button></div>
     <div class="chips" style="margin-bottom:4px">${f('semua', 'Semua')}${f('keluar', 'Keluar')}${f('masuk', 'Masuk')}</div>
-    ${groups.length ? groups.map(g => { const dayOut = g.items.filter(t => t.type === 'out').reduce((a, t) => a + t.amount, 0);
-      return `<div class="day-head"><span>${fmtDay.format(parseD(g.date))}</span><span class="num">${dayOut ? 'Keluar ' + idr(dayOut) : ''}</span></div>` +
-        g.items.map(t => `<div class="tx" style="--cc:${catColor(t.cat)}"><i class="dot" style="margin:0"></i><div class="grow"><div class="t">${esc(t.note || catName(t.cat))}</div><div class="sub">${esc(catName(t.cat))}${t.recur ? ' · berulang' : ''}</div></div>
-          <span class="amt num ${t.type === 'in' ? 'pos' : ''}">${t.type === 'in' ? '+' : '−'}${idr(t.amount)}</span>${editBtn('tx-edit', t.id)}${delBtn('tx:' + t.id, 'tx-del', t.id)}</div>`).join('');
-    }).join('') : `<div class="empty"><b>Belum ada transaksi di bulan ini</b>Isi formulir di atas untuk mencatat yang pertama.</div>`}</section>`;
+    <div class="form-row" style="margin:10px 0 2px"><div class="search" style="max-width:none;min-width:170px">${ic('search')}<input type="search" id="tx-q" placeholder="Cari catatan, kategori, atau jumlah" aria-label="Cari transaksi" value="${esc(ui.txq)}"></div>
+      <select id="tx-fcat" aria-label="Filter kategori" style="width:auto;flex:1;min-width:150px"><option value="">Semua kategori</option>${state.cats.map(c => `<option value="${c.key}"${ui.txCat === c.key ? ' selected' : ''}>${esc(c.name)}${c.type === 'in' ? ' (masuk)' : ''}</option>`).join('')}</select>
+      <label class="chk"><input type="checkbox" id="tx-all"${ui.txAll ? ' checked' : ''}>Semua bulan</label></div>
+    <div id="tx-list">${txHistory()}</div></section>`;
 }
 
 function harian() {
@@ -944,6 +1047,16 @@ function sheetFor(kind, id) {
       fld('c-name', 'Nama', `<input type="text" id="c-name" name="name" value="${c ? esc(c.name) : ''}" maxlength="30" placeholder="Contoh: Langganan">`) +
       `<div class="field"><span class="lbl">Warna</span><div class="swr" role="radiogroup" aria-label="Warna kategori">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<label><input type="radio" name="color" value="${n}"${(c ? c.color : 1) === n ? ' checked' : ''} aria-label="Warna ${n}"><span style="background:var(--c${n})"></span></label>`).join('')}</div></div>` +
       (!c || type === 'out' ? fld('c-budget', 'Anggaran bulanan (Rp, hanya pengeluaran, boleh kosong)', `<input type="text" id="c-budget" name="budget" inputmode="numeric" data-money value="${c && c.budget ? c.budget.toLocaleString('id-ID') : ''}" placeholder="800.000">`) : ''), c ? 'Simpan' : 'Tambah'); }
+  if (kind === 'security') {
+    const cfg = pinCfg(), delay = lockDelay();
+    const pf = (pid, label, name) => fld(pid, label, `<input type="password" id="${pid}" name="${name}" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="4 sampai 6 angka">`);
+    const head = `<div class="sheet-head"><h2>Keamanan</h2><button class="icon-btn" data-act="sheet-close" aria-label="Tutup">${ic('x')}</button></div><p class="sub">PIN mengunci tampilan Ruangku di perangkat dan browser ini. Ini kunci layar biasa, bukan enkripsi data.</p>`;
+    if (!cfg) return head + `<form data-form="pinset" autocomplete="off"><div class="stack" style="gap:12px">${pf('p-new', 'PIN baru', 'pin')}${pf('p-new2', 'Ulangi PIN', 'pin2')}<div class="form-row" style="justify-content:flex-end"><button class="btn primary" type="submit">Aktifkan PIN</button></div></div></form>`;
+    return head + `<div class="form-row"><button class="btn primary" data-act="lock-now">${ic('lock')}Kunci sekarang</button></div>
+      ${fld('p-delay', 'Kunci otomatis setelah ditinggal', `<select id="p-delay" data-lockdelay>${[[0, 'Langsung'], [60, '1 menit'], [300, '5 menit']].map(o => `<option value="${o[0]}"${o[0] === delay ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`)}
+      <form data-form="pinchange" autocomplete="off"><div class="stack" style="gap:12px"><h2 style="font-size:15px">Ubah PIN</h2>${pf('p-old', 'PIN lama', 'old')}${pf('p-new', 'PIN baru', 'pin')}${pf('p-new2', 'Ulangi PIN baru', 'pin2')}<div class="form-row" style="justify-content:flex-end"><button class="btn" type="submit">Ubah PIN</button></div></div></form>
+      <form data-form="pinremove" autocomplete="off"><div class="stack" style="gap:12px"><h2 style="font-size:15px">Hapus PIN</h2>${pf('p-rm', 'PIN saat ini', 'old')}<div class="form-row" style="justify-content:flex-end"><button class="btn danger" type="submit">Hapus PIN</button></div></div></form>`;
+  }
   return '';
 }
 let toastT = 0;
@@ -998,6 +1111,7 @@ const refresh = () => { render(); fillSheet(); };
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
+  const key = e.target.closest('[data-key]'); if (key) { if (key.dataset.key === 'back') backspace(); else pressDigit(key.dataset.key); return; }
   if (e.target.id === 'overlay') return closeSheet();
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, id = el.dataset.id;
@@ -1037,6 +1151,8 @@ document.addEventListener('click', e => {
       if (n) { toast('Kategori ini dipakai ' + n + ' transaksi. Ubah kategori transaksinya dulu.'); break; }
       if (cat && state.cats.filter(c => c.type === cat.type).length <= 1) { toast('Sisakan minimal satu kategori.'); break; }
       delOnce('cat:' + id, () => { state.cats = state.cats.filter(x => x.key !== id); }); break; }
+    case 'security': openSheet('security'); break;
+    case 'lock-now': lockNow(); break;
     case 'q-exp': openSheet('qexp'); break;
     case 'q-todo': openSheet('qtodo'); break;
     case 'goal-new': openSheet('goal'); break;
@@ -1059,6 +1175,7 @@ document.addEventListener('input', e => {
     const n = ui.sheet && state.notes.find(x => x.id === ui.sheet.id); if (!n) return;
     if (t.id === 'n-title') n.title = t.value; else n.body = t.value; n.updated = Date.now(); commit();
   } else if (t.id === 'note-q') { ui.q = t.value; $('#notes-grid').innerHTML = notesGrid(); }
+  else if (t.id === 'tx-q') { ui.txq = t.value; $('#tx-list').innerHTML = txHistory(); }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'imp-file') {
@@ -1071,6 +1188,9 @@ document.addEventListener('change', e => {
     }).catch(() => toast('File tidak valid. Pakai file hasil ekspor Ruangku.'));
     return;
   }
+  if (e.target.id === 'tx-fcat') { ui.txCat = e.target.value; $('#tx-list').innerHTML = txHistory(); return; }
+  if (e.target.id === 'tx-all') { ui.txAll = e.target.checked; $('#tx-list').innerHTML = txHistory(); return; }
+  if (e.target.dataset && e.target.dataset.lockdelay !== undefined) { lsSet(DELAY_KEY, e.target.value); toast('Pengaturan disimpan.'); return; }
   const rem = e.target.dataset && e.target.dataset.rem;
   if (rem) {
     const k = e.target.dataset.k; state.remind[rem][k] = k === 'on' ? e.target.checked : (e.target.value || state.remind[rem][k]);
@@ -1140,9 +1260,14 @@ document.addEventListener('submit', e => {
     if (c) { c.name = name; c.color = color; if (c.type === 'out') c.budget = num(fd.get('budget')); }
     else { const type = fd.get('type') === 'in' ? 'in' : 'out'; state.cats.push({ key: 'k' + uid(), name, type, color, budget: type === 'out' ? num(fd.get('budget')) : 0 }); }
     commit(); closeSheet(); toast(c ? 'Kategori diubah.' : 'Kategori dibuat.');
+  } else if (kind === 'pinset' || kind === 'pinchange' || kind === 'pinremove') {
+    securitySubmit(kind, fd);
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sheet) closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (locked) { if (/^\d$/.test(e.key)) pressDigit(e.key); else if (e.key === 'Backspace') backspace(); return; }
+  if (e.key === 'Escape' && ui.sheet) closeSheet();
+});
 
 /* ---------- theme ---------- */
 function setTheme(t, save) {
@@ -1152,7 +1277,8 @@ function setTheme(t, save) {
 }
 
 /* ---------- boot ---------- */
-$('#mark-d').innerHTML = $('#mark-m').innerHTML = ic('spark');
+$('#mark-d').innerHTML = $('#mark-m').innerHTML = $('#mark-l').innerHTML = ic('spark');
+$('#sec-btn').innerHTML = ic('lock');
 $('#exp-btn').innerHTML = ic('download');
 $('#imp-btn').innerHTML = ic('upload');
 (function () {
@@ -1160,6 +1286,7 @@ $('#imp-btn').innerHTML = ic('upload');
   if (t === 'dark' || t === 'light') setTheme(t); else $('#theme-btn').innerHTML = ic(matchMedia('(prefers-color-scheme: dark)').matches ? 'sun' : 'moon');
 })();
 setSync('local');
+initLock();
 applyRecurring();
 render();
 connect();
