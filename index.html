@@ -195,6 +195,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3)}
 .wd button.on{background:var(--accent);border-color:transparent}
 .wd button.on .ic{opacity:1}
 .wd button.today{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
+.wd button.fut{opacity:.4;cursor:default}
 .wd small{font-size:11px;color:var(--ink-3)}
 .wd small.today{color:var(--ink);font-weight:700}
 
@@ -754,7 +755,7 @@ function uang() {
 }
 
 function harian() {
-  const td = today(), days = Array.from({ length: 7 }, (_, i) => addDays(td, i - 6));
+  const td = today(), mon = addDays(td, -((new Date().getDay() + 6) % 7)), days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const f = state.todoFilter || ui.todoFilter;
   let todos = sortTodos(state.todos);
   if (ui.todoFilter === 'aktif') todos = todos.filter(t => !t.done); else if (ui.todoFilter === 'selesai') todos = todos.filter(t => t.done);
@@ -763,7 +764,7 @@ function harian() {
   <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start">
   <section class="card"><div class="card-head"><h2>Kebiasaan</h2><button class="btn sm" data-act="habit-new">${ic('plus')}Tambah</button></div>
     ${state.habits.length ? state.habits.map(h => `<div class="habit"><div class="habit-top"><div class="grow">${esc(h.name)}</div><span class="streak">${ic('flame')}${streak(h)} hari</span>${editBtn('habit-edit', h.id)}${delBtn('habit:' + h.id, 'habit-del', h.id)}</div>
-      <div class="week">${days.map(d => { const on = !!h.log[d], isT = d === td; return `<div class="wd"><button class="${on ? 'on' : ''}${isT ? ' today' : ''}" data-act="habit-toggle" data-id="${h.id}" data-date="${d}" aria-pressed="${on}" aria-label="${esc(h.name)}, ${fmtWd.format(parseD(d))}">${ic('tick')}</button><small class="${isT ? 'today' : ''}">${fmtWd.format(parseD(d)).slice(0, 3)}</small></div>`; }).join('')}</div></div>`).join('')
+      <div class="week">${days.map(d => { const on = !!h.log[d], isT = d === td; return `<div class="wd"><button class="${on ? 'on' : ''}${isT ? ' today' : ''}${d > td ? ' fut' : ''}"${d > td ? ' disabled' : ''} data-act="habit-toggle" data-id="${h.id}" data-date="${d}" aria-pressed="${on}" aria-label="${esc(h.name)}, ${fmtWd.format(parseD(d))}">${ic('tick')}</button><small class="${isT ? 'today' : ''}">${fmtWd.format(parseD(d)).slice(0, 3)}</small></div>`; }).join('')}</div></div>`).join('')
       : `<div class="empty"><b>Belum ada kebiasaan</b>Tekan Tambah untuk mulai melacak satu kebiasaan.</div>`}</section>
   <section class="card"><div class="card-head"><h2>To-do</h2><div class="chips">${fb('aktif', 'Aktif')}${fb('selesai', 'Selesai')}${fb('semua', 'Semua')}</div></div>
     <form data-form="todo" autocomplete="off" style="margin-bottom:12px"><div class="stack" style="gap:10px">
